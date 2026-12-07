@@ -1,0 +1,4 @@
+# Secretos y archivos locales: nunca al repositorio
+.env
+*.pem
+vars.sh

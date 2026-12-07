@@ -1,0 +1,5 @@
+# Fuerza saltos de linea LF: los scripts corren en Linux (EC2)
+* text=auto eol=lf
+*.gif binary
+*.png binary
+*.mp4 binary
