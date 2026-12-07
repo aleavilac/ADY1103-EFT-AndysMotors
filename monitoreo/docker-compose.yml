@@ -1,0 +1,63 @@
+# =====================================================================
+# Stack de observabilidad Open Source - Andys Motors (EFT ADY1103)
+# Autora: Alexandra Avila
+#
+# Se despliega en la MISMA instancia EC2 que el entorno del caso (carpeta
+# demo/ del docente), pero en un compose aparte: el entorno observado y el
+# sistema que observa se administran por separado.
+#
+# Decision de red: network_mode: host en los tres servicios.
+#  - Las seis plataformas publican sus puertos en la EC2 (8081-8086, 8404),
+#    asi que desde la red del host "localhost:<puerto>" las alcanza directo.
+#  - node_exporter necesita ver la red y los procesos REALES del host, no los
+#    de un contenedor aislado.
+#  - Grafana usa el perfil de instancia (LabInstanceProfile) para consultar
+#    CloudWatch; desde la red del host el servicio de metadatos (IMDSv2)
+#    responde sin ajustar el limite de saltos.
+# =====================================================================
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.54.1        # version fija: despliegue repetible
+    container_name: obs-prometheus
+    restart: unless-stopped               # vuelve solo al reiniciar la EC2 o el lab
+    network_mode: host                    # escucha en :9090 de la EC2
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml   # configuracion montada abajo
+      - --storage.tsdb.path=/prometheus                # datos en volumen persistente
+      - --storage.tsdb.retention.time=15d              # rotacion: borra datos de mas de 15 dias
+      - --storage.tsdb.retention.size=2GB              # rotacion: tope de disco (lo que ocurra primero)
+      - --web.enable-lifecycle                         # permite recargar con POST /-/reload
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro   # solo lectura
+      - datos_prometheus:/prometheus
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: obs-node-exporter
+    restart: unless-stopped
+    network_mode: host                    # expone :9100 y ve las interfaces reales de la EC2
+    pid: host                             # ve los procesos del host
+    command:
+      - --path.rootfs=/host               # lee CPU, memoria y disco del sistema de archivos del host
+    volumes:
+      - /:/host:ro,rslave                 # raiz del host en solo lectura
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: obs-grafana
+    restart: unless-stopped
+    network_mode: host                    # escucha en :3000 de la EC2
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      # La clave NO va en el repositorio: se lee del archivo .env (ignorado por git)
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Define GRAFANA_ADMIN_PASSWORD en .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"     # nadie puede auto-registrarse
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: browser   # horas en la zona del navegador (Chile)
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro   # datasources como codigo
+      - datos_grafana:/var/lib/grafana                        # dashboards y usuarios persistentes
+
+volumes:
+  datos_prometheus:
+  datos_grafana:

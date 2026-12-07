@@ -1,0 +1,26 @@
+# =====================================================================
+# Datasources de Grafana como codigo (provisioning)
+# Se cargan solos al arrancar Grafana: no hay que configurarlos a mano y
+# quedan versionados en el repositorio.
+# =====================================================================
+apiVersion: 1
+
+datasources:
+  # Fuente principal: metricas tecnicas y de negocio recolectadas por Prometheus.
+  - name: Prometheus
+    uid: prometheus-andys          # uid fijo: los dashboards exportados lo referencian
+    type: prometheus
+    access: proxy                  # el servidor de Grafana consulta (no el navegador)
+    url: http://localhost:9090     # Prometheus en la red del host
+    isDefault: true
+    jsonData:
+      timeInterval: 10s            # igual al scrape de las plataformas: $__rate_interval coherente
+
+  # Fuente secundaria: CloudWatch, para mostrar en Grafana el volumen de logs
+  # enviado a AWS (principal impulsor del costo de la telemetria).
+  - name: CloudWatch
+    uid: cloudwatch-andys
+    type: cloudwatch
+    jsonData:
+      authType: default            # cadena por defecto del SDK: usa el LabInstanceProfile, sin claves
+      defaultRegion: us-east-1

@@ -1,0 +1,69 @@
+# =====================================================================
+# prometheus.yml - Andys Motors (EFT ADY1103 - Monitoreo y Observabilidad)
+# Autora: Alexandra Avila
+#
+# Prometheus corre con network_mode: host en la misma EC2 que el entorno del
+# caso: "localhost:<puerto>" apunta al puerto que cada plataforma publica en
+# la instancia (ver monitoreo/docker-compose.yml).
+# =====================================================================
+
+global:
+  # Frecuencia de consulta (scrape) por defecto. 15 s equilibra resolucion y
+  # almacenamiento para las metricas de infraestructura.
+  scrape_interval: 15s
+  # Frecuencia de evaluacion de reglas. No se usan reglas de alerta aqui: las
+  # alarmas viven en CloudWatch (SNS) y los semaforos en Grafana.
+  evaluation_interval: 15s
+  # Tiempo maximo de un scrape antes de marcar el target como caido.
+  scrape_timeout: 10s
+  # Etiquetas que se agregan a TODAS las series de esta instalacion.
+  external_labels:
+    empresa: andysmotors
+    entorno: laboratorio
+
+scrape_configs:
+  # --- 1. Auto-monitoreo de Prometheus ---------------------------------
+  - job_name: prometheus                 # queda como label job="prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]      # metricas del propio Prometheus
+        labels:
+          capa: monitoreo                # capa de la arquitectura
+
+  # --- 2. Infraestructura de la EC2 (node_exporter) --------------------
+  - job_name: node
+    static_configs:
+      - targets: ["localhost:9100"]      # CPU, memoria, disco y red del host
+        labels:
+          capa: infraestructura
+          instancia: andys-eft-observabilidad   # nombre legible en vez de IP:puerto
+
+  # --- 3. Balanceador HAProxy -------------------------------------------
+  - job_name: haproxy
+    static_configs:
+      - targets: ["localhost:8404"]      # HAProxy publica /metrics en su puerto de stats
+        labels:
+          capa: borde
+
+  # --- 4. Las seis plataformas de Andys Motors --------------------------
+  # Un solo job con seis targets: comparten imagen y formato de metricas.
+  # Cada target lleva labels propios para filtrar por plataforma y por
+  # criticidad de negocio en PromQL y Grafana.
+  - job_name: plataformas
+    # 10 s y no 15 s: aqui viven las metricas de NEGOCIO (agendamientos,
+    # oportunidades, pagos). Un scrape mas frecuente acorta el MTTD.
+    scrape_interval: 10s
+    scrape_timeout: 5s                   # siempre menor que scrape_interval
+    metrics_path: /metrics               # ruta donde prom-client publica las metricas
+    static_configs:
+      - targets: ["localhost:8081"]
+        labels: { plataforma: web, criticidad: alta }         # sitio publico
+      - targets: ["localhost:8082"]
+        labels: { plataforma: stock, criticidad: media }      # catalogo e inventario
+      - targets: ["localhost:8083"]
+        labels: { plataforma: agenda, criticidad: critica }   # agendamientos (falla principal)
+      - targets: ["localhost:8084"]
+        labels: { plataforma: crm, criticidad: alta }         # clientes y oportunidades
+      - targets: ["localhost:8085"]
+        labels: { plataforma: pagos, criticidad: critica }    # cobro de reservas
+      - targets: ["localhost:8086"]
+        labels: { plataforma: gateway, criticidad: externa }  # simula al proveedor externo de pagos
