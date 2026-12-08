@@ -48,15 +48,15 @@ alarma_simple andys-pagos-lentos PagosLentos 3 Pagos \
 #    por un rechazo aislado con muestras pequenas.
 aws cloudwatch put-metric-alarm \
   --alarm-name andys-pagos-tasa-fallo \
-  --alarm-description "Pagos rechazados o fallidos sobre 10% (normal 4%). Riesgo directo de reservas perdidas." \
+  --alarm-description "Pagos rechazados o fallidos sobre 15% sostenido 4 min (normal 4-5%). Riesgo directo de reservas perdidas." \
   --metrics "[
-    {\"Id\":\"proc\",\"MetricStat\":{\"Metric\":{\"Namespace\":\"$NS\",\"MetricName\":\"PagosProcesados\"},\"Period\":60,\"Stat\":\"Sum\"},\"ReturnData\":false},
-    {\"Id\":\"rech\",\"MetricStat\":{\"Metric\":{\"Namespace\":\"$NS\",\"MetricName\":\"PagosRechazados\"},\"Period\":60,\"Stat\":\"Sum\"},\"ReturnData\":false},
-    {\"Id\":\"err\",\"MetricStat\":{\"Metric\":{\"Namespace\":\"$NS\",\"MetricName\":\"PagosFallidos\"},\"Period\":60,\"Stat\":\"Sum\"},\"ReturnData\":false},
+    {\"Id\":\"proc\",\"MetricStat\":{\"Metric\":{\"Namespace\":\"$NS\",\"MetricName\":\"PagosProcesados\"},\"Period\":120,\"Stat\":\"Sum\"},\"ReturnData\":false},
+    {\"Id\":\"rech\",\"MetricStat\":{\"Metric\":{\"Namespace\":\"$NS\",\"MetricName\":\"PagosRechazados\"},\"Period\":120,\"Stat\":\"Sum\"},\"ReturnData\":false},
+    {\"Id\":\"err\",\"MetricStat\":{\"Metric\":{\"Namespace\":\"$NS\",\"MetricName\":\"PagosFallidos\"},\"Period\":120,\"Stat\":\"Sum\"},\"ReturnData\":false},
     {\"Id\":\"tasa\",\"Expression\":\"100*(rech+err)/proc\",\"Label\":\"Pagos fallidos (%)\",\"ReturnData\":true}
   ]" \
   --evaluation-periods 2 --datapoints-to-alarm 2 \
-  --threshold 10 --comparison-operator GreaterThanThreshold \
+  --threshold 15 --comparison-operator GreaterThanThreshold \
   --treat-missing-data notBreaching \
   --alarm-actions "$TOPIC_ARN" --ok-actions "$TOPIC_ARN" \
   --tags "${TAGS[@]}" Key=Plataforma,Value=Pagos
