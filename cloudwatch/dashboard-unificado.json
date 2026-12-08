@@ -97,7 +97,7 @@
       "properties": {
         "title": "Advertencias y errores por plataforma",
         "region": "__REGION__", "view": "table",
-        "query": "SOURCE '/andysmotors/plataformas' | filter nivel in [\"warn\", \"error\"] | stats count(*) as eventos by servicio, mensaje | sort eventos desc"
+        "query": "SOURCE '/andysmotors/plataformas' | filter nivel in [\"warn\", \"error\"] and mensaje != \"escenario de falla modificado\" | stats count(*) as eventos by servicio, mensaje | sort eventos desc"
       }
     },
     {
@@ -105,7 +105,7 @@
       "properties": {
         "title": "Ultimos eventos con request_id (trazabilidad)",
         "region": "__REGION__", "view": "table",
-        "query": "SOURCE '/andysmotors/plataformas' | fields @timestamp, servicio, nivel, mensaje, request_id, sucursal | filter nivel in [\"warn\", \"error\"] | sort @timestamp desc | limit 20"
+        "query": "SOURCE '/andysmotors/plataformas' | fields @timestamp, servicio, nivel, mensaje, request_id, sucursal | filter nivel in [\"warn\", \"error\"] and mensaje != \"escenario de falla modificado\" | sort @timestamp desc | limit 20"
       }
     }
   ]
