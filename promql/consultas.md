@@ -82,7 +82,7 @@ En pagos solo cuenta el exceso sobre la tasa normal de 4 %, y solo el 22 % que a
 ```promql
   clamp_min(sum(increase(agendamientos_solicitados_total[$__range])) - sum(increase(agendamientos_confirmados_total[$__range])), 0) * 279720
 + clamp_min(sum(increase(oportunidades_creadas_total[$__range])) - sum(increase(oportunidades_vinculadas_total[$__range])), 0) * 186480
-+ clamp_min(sum(increase(pagos_total{resultado=~"rechazado|error"}[$__range])) - 0.04 * sum(increase(pagos_total[$__range])), 0) * 0.22 * 1132200
++ clamp_min(sum(increase(pagos_total{resultado=~"rechazado|error"}[$__range])) - 0.05 * sum(increase(pagos_total[$__range])), 0) * 0.22 * 1132200
 ```
 
 ### C2. Ritmo de perdida (CLP por minuto), una consulta por origen
@@ -93,7 +93,7 @@ clamp_min(sum(rate(agendamientos_solicitados_total[2m])) - sum(rate(agendamiento
 clamp_min(sum(rate(oportunidades_creadas_total[2m])) - sum(rate(oportunidades_vinculadas_total[2m])), 0) * 60 * 186480
 ```
 ```promql
-clamp_min(sum(rate(pagos_total{resultado=~"rechazado|error"}[2m])) - 0.04 * sum(rate(pagos_total[2m])), 0) * 60 * 0.22 * 1132200
+clamp_min(sum(rate(pagos_total{resultado=~"rechazado|error"}[2m])) - 0.05 * sum(rate(pagos_total[2m])), 0) * 60 * 0.22 * 1132200
 ```
 
 ### C3. Costo de la observabilidad (CLP por hora)
